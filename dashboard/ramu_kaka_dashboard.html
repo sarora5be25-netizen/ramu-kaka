@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramu Kaka MachineSathi</title>
+<!--
+  Two modes in one page.
+  DEMO mode (opened on its own, as in our 5 Dec 2026 video): every number is
+  SIMULATED by the "engine" script below. The slider and buttons drive it.
+  LIVE mode (opened through `python -m ramukaka.live`): every number comes from
+  the box's INA219 and ADXL345 over USB. The slider, the buttons and the
+  drawn waveforms are hidden, and Inspect alerts go to the Lyzr agent.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;700;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: a night-shift control room. Black ground, neon cyan trace, traffic-light colours only for machine state.
+   One bold move: the extruded 3D title that tilts toward the pointer.
+   Layout: Kaka and the status board on the left, motor, waveforms and details on the right. */
+:root{
+  --ground:#050607; --paper:#0E1215; --ink:#E8EEF0; --muted:#8C9BA1; --line:#26303A;
+  --teal:#35E0D0; --teal-soft:#0F3A3C;
+  --ok:#3DDC6C; --ok-soft:#0F2A18; --warn:#FFC928; --warn-soft:#3A2E08; --bad:#FF5238; --bad-soft:#3A1510;
+  --display:"Baloo 2","Nirmala UI",system-ui,sans-serif;
+  --body:"Hind","Nirmala UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h3{font-size:18px;line-height:1.2}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+button,select{font:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.live .simOnly{display:none!important}
+body:not(.live) .liveOnly{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="wrap top" id="top">
+<style>
+.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:22px;padding-bottom:22px}
+.title3d{font-family:"Bungee","Impact",sans-serif;font-weight:400;font-size:clamp(34px,6.4vw,68px);line-height:1;margin:0;color:#8FFAEE;letter-spacing:.02em;
+  transform:perspective(900px) rotateX(var(--rx,10deg)) rotateY(var(--ry,-12deg));transform-origin:left center;transition:transform .12s ease-out;will-change:transform;
+  text-shadow:1px 1px 0 #19b3a6,2px 2px 0 #18ab9f,3px 3px 0 #16a297,4px 4px 0 #15998f,5px 5px 0 #139087,6px 6px 0 #12877f,7px 7px 0 #107e77,8px 8px 0 #0f756f,9px 9px 0 #0d6c67,10px 10px 0 #0c635f,11px 11px 0 #0a5a57,12px 12px 0 #09514e,13px 13px 14px rgba(0,0,0,.9),20px 24px 40px rgba(53,224,208,.22)}
+.subtitle{margin-top:20px;font:600 20px/1.2 var(--display);color:var(--ink)}
+.subtitle span{color:var(--muted);font-weight:500;font-size:15px;margin-left:8px}
+.sim{display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid #FFC928;color:#FFC928;font-weight:600;font-size:13px}
+.sim small{font-weight:400;color:var(--muted)}
+body.live .sim{border-color:var(--ok);color:var(--ok)}
+</style>
+<div class="brand">
+  <h1 class="title3d" id="title3d">MachineSathi</h1>
+  <div class="subtitle">Ramu Kaka <span>Team LogicXLoop &middot; Tech4Bharat 2026</span></div>
+</div>
+<div class="sim" role="note" id="badge"><strong id="badgeT">Simulated readings</strong><small id="badgeS">Demo data, not from the box</small></div>
+</header>
+
+<main class="wrap stage">
+<style>
+.stage{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:36px}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+@media (max-width:920px){.stage{grid-template-columns:1fr}}
+</style>
+
+<div class="col">
+
+<section class="card" id="kakaCard" aria-label="Ramu Kaka">
+<style>
+#kakaCard{padding-bottom:10px}
+.bubble{position:relative;background:#F4F7F5;color:#14252B;border:3px solid var(--teal);border-radius:16px;padding:12px 14px;min-height:112px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.bubble::after{content:"";position:absolute;left:calc(50% - 9px);bottom:-11px;width:18px;height:18px;background:#F4F7F5;border-right:3px solid var(--teal);border-bottom:3px solid var(--teal);transform:rotate(45deg)}
+.bubble .hi{font:500 21px/1.35 var(--body)}
+.bubble .rom{font-size:13px;color:#4A5C61;line-height:1.4}
+.kaka{display:block;width:190px;margin:20px auto 0}
+.kaka #mouthTalk{display:none;transform-box:fill-box;transform-origin:center}
+.kaka.talking #mouthTalk{display:block;animation:talk .3s infinite alternate ease-in-out}
+.kaka.talking #mouthLine{display:none}
+@keyframes talk{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+.tag{text-align:center;font:700 15px/1.2 var(--display);margin-top:2px;color:var(--teal)}
+.tag small{display:block;font:400 13px/1.3 var(--body);color:var(--muted)}
+</style>
+<div class="bubble" id="bubble" aria-live="polite">
+  <div class="hi" id="bubHi">नमस्ते! मैं रामू काका हूँ। मैं आपकी मशीन की चाल पर नज़र रखता हूँ।</div>
+  <div class="rom" id="bubRom">Namaste! Main Ramu Kaka hoon. Main aapki machine ki chaal par nazar rakhta hoon.</div>
+</div>
+<svg class="kaka" id="kaka" viewBox="0 0 200 222" role="img" aria-label="Ramu Kaka, an older man with a white cap, round glasses and a white moustache">
+  <path d="M26 222 Q30 166 72 152 L128 152 Q170 166 174 222Z" fill="#0D5C63"/>
+  <rect x="88" y="138" width="24" height="20" rx="6" fill="#B87850"/>
+  <path d="M68 152 Q100 176 132 152 L140 166 Q100 196 60 166Z" fill="#E3A008"/>
+  <path d="M74 160 L84 176 M88 164 L96 182 M104 166 L108 184 M118 164 L112 182" stroke="#B57F00" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="52" cy="98" rx="7" ry="12" fill="#C98B5E"/>
+  <ellipse cx="148" cy="98" rx="7" ry="12" fill="#C98B5E"/>
+  <ellipse cx="100" cy="96" rx="48" ry="56" fill="#D69A6B"/>
+  <path d="M52 76 Q54 22 100 20 Q146 22 148 76 Q100 64 52 76Z" fill="#F4F2EA" stroke="#CFCABB" stroke-width="2"/>
+  <path d="M52 76 Q100 64 148 76" fill="none" stroke="#CFCABB" stroke-width="3"/>
+  <g id="brows" stroke="#F1EFE8" stroke-width="5" stroke-linecap="round">
+    <line id="browL" x1="66" y1="76" x2="92" y2="72"/>
+    <line id="browR" x1="108" y1="72" x2="134" y2="76"/>
+  </g>
+  <circle cx="80" cy="92" r="14" fill="#fff" fill-opacity=".45" stroke="#14252B" stroke-width="3"/>
+  <circle cx="120" cy="92" r="14" fill="#fff" fill-opacity=".45" stroke="#14252B" stroke-width="3"/>
+  <line x1="94" y1="92" x2="106" y2="92" stroke="#14252B" stroke-width="3"/>
+  <circle cx="80" cy="93" r="3.4" fill="#14252B"/>
+  <circle cx="120" cy="93" r="3.4" fill="#14252B"/>
+  <ellipse cx="100" cy="108" rx="6" ry="5" fill="#C98B5E"/>
+  <path id="mouthLine" d="M86 132 Q100 142 114 132" fill="none" stroke="#5A2C1C" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse id="mouthTalk" cx="100" cy="134" rx="9" ry="6" fill="#5A2C1C"/>
+  <path d="M66 114 Q84 102 100 112 Q116 102 134 114 Q116 128 100 120 Q84 128 66 114Z" fill="#F4F2EA" stroke="#CFCABB" stroke-width="1.5"/>
+</svg>
+<p class="tag">Ramu Kaka<small>Watches the machine and speaks in Hindi</small></p>
+</section>
+
+<section class="card sign" id="sign" data-level="ok" aria-label="Machine status">
+<style>
+.sign{--c:var(--ok);--cs:var(--ok-soft);background:var(--cs);border:3px solid var(--c);transition:background .3s,border-color .3s}
+.sign[data-level="warn"]{--c:var(--warn);--cs:var(--warn-soft)}
+.sign[data-level="inspect"]{--c:var(--bad);--cs:var(--bad-soft)}
+.sign[data-level="learn"]{--c:var(--teal);--cs:var(--teal-soft)}
+.signTop{display:flex;align-items:center;gap:14px}
+.lamps{display:flex;flex-direction:column;gap:7px;padding:9px 8px;background:#000;border:1px solid var(--line);border-radius:12px}
+.lamp{width:24px;height:24px;border-radius:50%;background:#2a3438;transition:background .2s,box-shadow .2s}
+.sign[data-level="ok"] .l-g{background:#3ddc6c;box-shadow:0 0 14px #3ddc6c}
+.sign[data-level="learn"] .l-g{background:#6fd0d6;box-shadow:0 0 14px #6fd0d6}
+.sign[data-level="warn"] .l-y{background:#ffc928;box-shadow:0 0 14px #ffc928}
+.sign[data-level="inspect"] .l-r{background:#ff5238;box-shadow:0 0 14px #ff5238}
+.word{font:800 40px/1 var(--display);color:var(--c)}
+.word small{display:block;font:500 20px/1.3 var(--body);margin-top:4px;color:var(--ink)}
+.sub{margin-top:12px;font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.strip i{display:block;height:28px;border-radius:6px;background:#232A30;transition:background .2s}
+.strip i.ok{background:var(--ok)} .strip i.odd{background:var(--bad)}
+.stripHead{display:flex;justify-content:space-between;margin-top:14px;font-size:14px;font-weight:600}
+.rule{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+<div class="signTop">
+  <div class="lamps" aria-hidden="true"><span class="lamp l-r"></span><span class="lamp l-y"></span><span class="lamp l-g"></span></div>
+  <div class="word" id="word">Normal<small id="wordHi">सब ठीक</small></div>
+</div>
+<p class="sub" id="sub">Preview of healthy readings. Press Start demo to begin.</p>
+<div class="stripHead"><span>Last 6 one-second windows</span><span class="num" id="oddCount">0 of 6 odd</span></div>
+<div class="strip" id="strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="rule">4 or 5 odd windows give Warning. All 6 give Inspect. One odd window alone does nothing.</p>
+</section>
+
+<section class="card" aria-label="Demo controls">
+<style>
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:2px solid var(--line);background:#151B20;color:var(--ink);border-radius:12px;padding:9px 14px;font-weight:600;cursor:pointer;transition:transform .08s,border-color .15s}
+.btn:hover{border-color:var(--teal)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#04201E}
+.btn.warn{border-color:var(--warn);color:var(--warn)}
+.btn.good{border-color:var(--ok);color:var(--ok)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.voiceRow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#151B20;color:var(--ink);min-width:0}
+.clock{margin-top:12px;font-size:14px;color:var(--muted)}
+.hint{margin-top:8px;font-size:13px;color:var(--muted)}
+</style>
+<div class="btns simOnly">
+  <button class="btn warn" id="bBad" disabled>Make machine abnormal</button>
+  <button class="btn good" id="bFix" disabled>Fix machine</button>
+  <button class="btn primary" id="bReset">Restart</button>
+</div>
+<div class="voiceRow">
+  <select id="voice" aria-label="Hindi voice"><option>Looking for Hindi voices</option></select>
+  <button class="btn" id="bMute" aria-pressed="false">Sound on</button>
+</div>
+<div class="btns" style="margin-top:8px"><button class="btn" id="bSample">Play Kaka's inspect warning</button></div>
+<p class="hint" id="voiceHint">Browsers allow sound only after a click. Press Restart once to run it again with Kaka's voice.</p>
+<p class="clock num" id="clock">Demo time 00:00</p>
+</section>
+
+</div>
+
+<div class="col">
+
+<section class="card" aria-label="The motor">
+<style>
+.motorSvg{display:block;width:100%;height:auto;max-height:190px}
+#motorBody{animation:shake .12s linear infinite;--amp:.4}
+#wheel{transform-box:fill-box;transform-origin:center;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(calc(var(--amp)*1px),calc(var(--amp)*-.6px))}40%{transform:translate(calc(var(--amp)*-.8px),calc(var(--amp)*.5px))}60%{transform:translate(calc(var(--amp)*.6px),calc(var(--amp)*.7px))}80%{transform:translate(calc(var(--amp)*-.7px),calc(var(--amp)*-.4px))}100%{transform:translate(0,0)}}
+.motorHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.motorHead small{font-size:14px;color:var(--muted)}
+.amt{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:8px}
+.amt label{font-weight:600}
+.amt input[type=range]{width:100%;accent-color:var(--teal);height:28px}
+.amt output{min-width:3.2em;text-align:right;font-weight:600}
+.svgText{font:600 11px var(--body)}
+</style>
+<div class="motorHead"><h3>The DC motor on the bench</h3><small id="motorCap">Runs smoothly</small></div>
+<svg class="motorSvg" viewBox="0 0 440 150" role="img" aria-label="DC geared motor with an ADXL345 on its housing and an INA219 in its supply wire">
+  <rect x="10" y="128" width="420" height="10" rx="3" fill="#3A4549"/>
+  <rect x="14" y="62" width="62" height="34" rx="6" fill="#0D5C63" stroke="#35E0D0" stroke-width="1.5"/>
+  <text class="svgText" x="45" y="83" text-anchor="middle" style="fill:#fff">INA219</text>
+  <path d="M76 79 L124 79" stroke="#FF5238" stroke-width="3" fill="none"/>
+  <g id="motorBody">
+    <rect x="124" y="46" width="140" height="74" rx="10" fill="#5E6E73"/>
+    <rect x="124" y="46" width="22" height="74" rx="8" fill="#41505A"/>
+    <rect x="264" y="56" width="52" height="54" rx="6" fill="#0D5C63"/>
+    <rect x="316" y="80" width="30" height="8" fill="#B9C3BF"/>
+    <g id="wheel">
+      <circle cx="372" cy="84" r="34" fill="#F7F9F4" stroke="#14252B" stroke-width="4"/>
+      <line x1="372" y1="50" x2="372" y2="118" stroke="#14252B" stroke-width="4"/>
+      <line x1="338" y1="84" x2="406" y2="84" stroke="#14252B" stroke-width="4"/>
+      <line x1="348" y1="60" x2="396" y2="108" stroke="#14252B" stroke-width="3"/>
+      <line x1="396" y1="60" x2="348" y2="108" stroke="#14252B" stroke-width="3"/>
+      <circle cx="372" cy="84" r="6" fill="#E3A008" stroke="#14252B" stroke-width="2"/>
+    </g>
+    <rect x="168" y="30" width="54" height="18" rx="3" fill="#E3A008" stroke="#14252B" stroke-width="2"/>
+    <text class="svgText" x="195" y="43" text-anchor="middle" style="font-size:10px;fill:#14252B">ADXL345</text>
+  </g>
+</svg>
+<div class="amt simOnly">
+  <label for="amt">How bad is the motor?</label>
+  <input type="range" id="amt" min="0" max="100" value="0" step="1">
+  <output id="amtOut" class="num">0%</output>
+</div>
+<p class="hint simOnly">Drag the slider to make the motor run rough. Watch the waveforms, the lights and Kaka.</p>
+<p class="hint liveOnly">The motor drawing only shakes more when the ADXL345 really reads more vibration. Nothing here can be dragged.</p>
+</section>
+
+<section class="card" aria-label="Live readings">
+<style>
+.readRow{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:700px){.readRow{grid-template-columns:1fr}}
+.read{min-width:0}
+.read h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.read h3 small{font:400 13px var(--body);color:var(--muted)}
+.big{font:800 44px/1.05 var(--display);margin-top:2px}
+.big small{font:500 18px var(--body);color:var(--muted);margin-left:4px}
+.peak{font-size:14px;color:var(--muted);height:22px}
+canvas{display:block;width:100%}
+canvas.scope{height:104px;margin-top:6px;background:#000;border:1px solid var(--line);border-radius:10px}
+canvas.chart{height:170px;margin-top:10px}
+.cap{font-size:12px;color:var(--muted);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:12px}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+</style>
+<div class="readRow">
+  <div class="read">
+    <h3>Supply current <small>INA219</small></h3>
+    <div class="big num" id="curBig">410<small>mA</small></div>
+    <div class="peak" id="curSub">&nbsp;</div>
+    <canvas class="scope simOnly" id="scCur" aria-label="Live current waveform"></canvas>
+    <p class="cap simOnly">Live waveform, last 3 seconds</p>
+    <canvas class="chart" id="cvCur" aria-label="Supply current over the last 45 seconds"></canvas>
+  </div>
+  <div class="read">
+    <h3>Vibration <small>ADXL345</small></h3>
+    <div class="big num" id="vibBig">0.046<small>g RMS</small></div>
+    <div class="peak num" id="vibSub">&nbsp;</div>
+    <canvas class="scope simOnly" id="scVib" aria-label="Live vibration waveform"></canvas>
+    <p class="cap simOnly">Live waveform, last 3 seconds</p>
+    <canvas class="chart" id="cvVib" aria-label="Vibration over the last 45 seconds"></canvas>
+  </div>
+</div>
+<div class="legend">
+  <span><b style="background:var(--teal-soft);border:1px solid var(--teal)"></b>Normal range Kaka learned</span>
+  <span><b style="background:var(--bad);border-radius:50%"></b>Odd window</span>
+  <span>Lower charts: one point every second, last 45 seconds</span>
+</div>
+</section>
+
+<div class="three">
+<style>
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){.three{grid-template-columns:1fr}}
+.three .card h3,.details h3{margin-bottom:8px;color:var(--teal)}
+.rec{font-size:15px}
+.apNote{font-size:13px;color:var(--muted);margin-top:8px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:210px;overflow:auto}
+.log li{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:14px;line-height:1.35;padding-left:10px;border-left:4px solid var(--line)}
+.log li.ok{border-color:var(--ok)} .log li.warn{border-color:var(--warn)} .log li.inspect{border-color:var(--bad)} .log li.info{border-color:var(--teal)}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{font-size:14px;color:var(--muted)}
+</style>
+<section class="card">
+  <h3>What to do</h3>
+  <p class="rec" id="rec">No action needed. Kaka keeps watching.</p>
+</section>
+<section class="card">
+  <h3>Owner approval</h3>
+  <button class="btn primary" id="bApprove" disabled>Approve inspection</button>
+  <p class="apNote" id="apNote">Available when Kaka asks for an inspection.</p>
+</section>
+<section class="card">
+  <h3>Repair history</h3>
+  <p class="empty" id="logEmpty">Nothing yet. Kaka writes here when something changes.</p>
+  <ul class="log" id="log"></ul>
+</section>
+</div>
+
+<section class="card liveOnly" id="agentCard" aria-label="Kaka's agent">
+<style>
+.amsg{white-space:pre-wrap;font-size:14px;line-height:1.45;padding:8px 10px;border-radius:10px;margin:6px 0;border-left:4px solid var(--line);background:#000}
+.amsg.agent{border-color:var(--teal)} .amsg.owner{border-color:var(--warn)} .amsg.box{border-color:var(--muted)}
+.amsg b{display:block;font:600 12px var(--body);color:var(--muted);text-transform:none}
+a.wa{display:inline-block;margin:6px 8px 0 0;padding:9px 14px;border-radius:12px;background:#25D366;color:#06210F;font-weight:700;text-decoration:none}
+</style>
+<h3 style="color:var(--teal);margin-bottom:8px">Kaka's agent (Lyzr)</h3>
+<div id="agentMsgs"><p class="empty">Nothing yet. At Inspect the box's alert goes to the agent by itself, with no copy and paste.</p></div>
+<div class="btns" id="agentBtns" style="display:none;margin-top:6px">
+  <button class="btn" id="bNo">नहीं (No)</button>
+  <button class="btn" id="bNoAnswer">मिस्त्री ने फ़ोन नहीं उठाया (No answer)</button>
+</div>
+<div id="waLinks"></div>
+<p class="apNote">The WhatsApp button opens WhatsApp with the agent's message already typed for the mechanic. The owner presses send, so nothing goes out without the owner.</p>
+</section>
+
+<section class="card details" aria-label="Connected motor details">
+<style>
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:#000;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile span{display:block;font-size:12px;color:var(--muted)}
+.tile b{display:block;font:700 24px/1.2 var(--display);color:var(--teal)}
+.tile b small{font:400 12px var(--body);color:var(--muted);margin-left:3px}
+.spec{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+.spec th,.spec td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.spec th{color:var(--muted);font-weight:500;width:34%}
+.scrollx{overflow-x:auto}
+</style>
+<h3>Connected motor and sensors</h3>
+<div class="tiles simOnly">
+  <div class="tile"><span>Supply voltage</span><b class="num" id="dVolt">9.05<small>V</small></b></div>
+  <div class="tile"><span>Supply current</span><b class="num" id="dCur">410<small>mA</small></b></div>
+  <div class="tile"><span>Power</span><b class="num" id="dPow">3.7<small>W</small></b></div>
+  <div class="tile"><span>Vibration X (RMS)</span><b class="num" id="dX">0.032<small>g</small></b></div>
+  <div class="tile"><span>Vibration Y (RMS)</span><b class="num" id="dY">0.025<small>g</small></b></div>
+  <div class="tile"><span>Vibration Z (RMS)</span><b class="num" id="dZ">0.021<small>g</small></b></div>
+</div>
+<div class="tiles liveOnly">
+  <div class="tile"><span>Current (RMS)</span><b class="num" id="lCur">-<small>mA</small></b></div>
+  <div class="tile"><span>Current change</span><b class="num" id="lChg">-<small>mA</small></b></div>
+  <div class="tile"><span>Vibration (RMS)</span><b class="num" id="lVr">-<small>g</small></b></div>
+  <div class="tile"><span>Vibration peak</span><b class="num" id="lVp">-<small>g</small></b></div>
+  <div class="tile"><span>Windows read</span><b class="num" id="lN">-</b></div>
+  <div class="tile"><span>Learned from</span><b class="num" id="lL">-<small>windows</small></b></div>
+</div>
+<div class="scrollx"><table class="spec">
+  <tr><th>Motor</th><td>DC geared motor, driven by the L298N, speed set on ENA (D5), direction on IN1 (D6) and IN2 (D7)</td></tr>
+  <tr><th>Current sensor</th><td>INA219 on the supply wire to the driver, I2C address 0x40</td></tr>
+  <tr><th>Vibration sensor</th><td>ADXL345 on the motor housing, I2C address 0x53, X, Y and Z</td></tr>
+  <tr><th>Controller</th><td>NodeMCU ESP8266, I2C on D2 (SDA) and D1 (SCL), readings sent to the laptop over USB</td></tr>
+  <tr><th>Alerts</th><td>Green, yellow and red LEDs, DFPlayer Mini with a 3 W speaker for the Hindi voice</td></tr>
+  <tr><th>Kaka's rule</th><td>Normal below 4 odd windows out of 6. Warning at 4 or 5. Inspect at 6.</td></tr>
+</table></div>
+</section>
+
+</div>
+</main>
+
+<footer class="wrap foot">
+<style>.foot{padding-bottom:34px;font-size:13px;color:var(--muted)}</style>
+Team LogicXLoop: Manpreet Kaur, Sirjan Kaur, Avneet Kaur and Gurman Gill. <span id="footNote">Every number and waveform on this page is simulated for the demo.</span> Kaka does not name the faulty part or give a failure date.
+</footer>
+
+<script id="engine">
+/* Simulation and detection. No page code in here. Used only in DEMO mode. */
+const LEARN = 12, TAP_AT = 20, FAULT_AT = 30, Z_LIMIT = 4;
+const FE = ['cur', 'chg', 'vrms', 'vpk'];
+const FLOOR = { cur: 3, chg: 4, vrms: 0.0015, vpk: 0.006 };
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function createSim(seed){
+  return { n:0, sev:0, target:0, auto:true, rng:mulberry32(seed||7), hist:[], base:null, level:'learn', approved:false, learned:0, learnN:LEARN };
+}
+function gauss(S){ let u=0,v=0; while(!u) u=S.rng(); while(!v) v=S.rng(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function fitBase(ws){
+  const mean={}, std={};
+  for (const f of FE){
+    const xs = ws.filter((w,i)=> f!=='chg' || i>0).map(w=>w[f]);
+    const m = xs.reduce((a,b)=>a+b,0)/xs.length;
+    const sd = Math.sqrt(xs.reduce((a,b)=>a+(b-m)*(b-m),0)/(xs.length-1));
+    mean[f]=m; std[f]=Math.max(sd, FLOOR[f]);
+  }
+  return { mean, std };
+}
+function isOdd(base, w){ return FE.some(f => Math.abs((w[f]-base.mean[f])/base.std[f]) > Z_LIMIT); }
+function stepSim(S){
+  const n = S.n; let tap = false;
+  if (S.auto){ if (n===TAP_AT) tap = true; if (n===FAULT_AT) S.target=1; if (n===FAULT_AT+15) S.target=0; }
+  const rate = S.target > S.sev ? 0.14 : 0.3;
+  S.sev = clamp(S.sev + clamp(S.target - S.sev, -rate, rate), 0, 1);
+  const s = S.sev;
+  const prev = S.hist.length ? S.hist[S.hist.length-1].cur : null;
+  const cur = 410 + 200*s + gauss(S)*(5 + 18*s) + 28*s*Math.sin(n*1.7);
+  let vrms = 0.046 + 0.14*s + gauss(S)*(0.0035 + 0.018*s);
+  let vpk = vrms*3.1 + gauss(S)*0.008 + 0.08*s;
+  if (tap){ vrms += 0.06; vpk += 0.25; }
+  vrms = Math.max(0.01, vrms); vpk = Math.max(vrms, vpk);
+  const w = { n, cur, chg: prev===null ? 0 : cur-prev, vrms, vpk, odd:false, scored:false, tap };
+  S.hist.push(w); S.n++;
+  if (!S.base && S.hist.length >= LEARN) S.base = fitBase(S.hist.slice(0, LEARN));
+  else if (S.base){ w.odd = isOdd(S.base, w); w.scored = true; }
+  S.learned = Math.min(S.hist.length, LEARN);
+  const oddCount = S.hist.slice(-6).filter(x=>x.odd).length;
+  const prevLevel = S.level;
+  S.level = !S.base ? 'learn' : (oddCount >= 6 ? 'inspect' : oddCount >= 4 ? 'warn' : 'ok');
+  return { w, level:S.level, prevLevel, oddCount };
+}
+</script>
+
+<script id="ui">
+const $ = id => document.getElementById(id);
+let LIVE = false;
+const LINES = {
+  greet:   { hi:'नमस्ते! मैं रामू काका हूँ। पहले मैं आपकी मशीन की सामान्य चाल सीख रहा हूँ।', rom:'Namaste! Main Ramu Kaka hoon. Pehle main aapki machine ki saamanya chaal seekh raha hoon.' },
+  learned: { hi:'मैंने सीख लिया। अब मैं नज़र रखूँगा। सब ठीक चल रहा है।', rom:'Maine seekh liya. Ab main nazar rakhoonga. Sab theek chal raha hai.' },
+  warn:    { hi:'ध्यान दें! मशीन की चाल कुछ बदली हुई लग रही है। मैं नज़र रखे हुए हूँ।', rom:'Dhyaan dein! Machine ki chaal kuch badli hui lag rahi hai. Main nazar rakhe hue hoon.' },
+  inspect: { hi:'सावधान! मशीन में असामान्य वाइब्रेशन पाया गया है। कृपया मशीन की माउंटिंग, अलाइनमेंट और बेयरिंग की जाँच करवाएँ।', rom:'Saavdhaan! Machine mein asamanya vibration paaya gaya hai. Kripya machine ki mounting, alignment aur bearing ki jaanch karwayein.' },
+  fixed:   { hi:'मशीन की चाल फिर सामान्य हो गई है। धन्यवाद।', rom:'Machine ki chaal phir saamanya ho gayi hai. Dhanyavaad.' },
+  approved:{ hi:'ठीक है। मालिक की मंज़ूरी मिल गई। जाँच की सूचना दर्ज कर ली है।', rom:'Theek hai. Maalik ki manzoori mil gayi. Jaanch ki soochna darj kar li hai.' }
+};
+const LABEL = { learn:['Learning','सीख रहा हूँ'], ok:['Normal','सब ठीक'], warn:['Warning','ध्यान दें'], inspect:['Inspect','जाँच करें'] };
+const SUB = {
+  learn:'Kaka is learning what normal looks like for this machine.',
+  ok:'Readings match what Kaka learned.',
+  warn:'Readings have been odd for most of the last 6 seconds.',
+  inspect:'Readings have been odd for all of the last 6 seconds.'
+};
+const REC = {
+  learn:'Keep the machine running steadily while Kaka learns.',
+  ok:'No action needed. Kaka keeps watching.',
+  warn:'Keep watching. If this continues, Kaka will ask for an inspection.',
+  inspect:'Inspect this machine today. Check the mounting, alignment and bearing. Kaka cannot say which part is faulty or when it may fail.'
+};
+const MOOD = { learn:'calm', ok:'calm', warn:'watch', inspect:'alarm' };
+
+let S = null, timer = null, muted = false, hadAlert = false, voices = [], events = [];
+const synth = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+
+/* ---------- 3D title follows the pointer ---------- */
+(function(){
+  const t = $('title3d');
+  window.addEventListener('pointermove', e => {
+    const x = e.clientX / window.innerWidth - 0.5, y = e.clientY / window.innerHeight - 0.5;
+    t.style.setProperty('--ry', (-12 + x*28).toFixed(1) + 'deg');
+    t.style.setProperty('--rx', (10 - y*24).toFixed(1) + 'deg');
+  });
+})();
+
+/* ---------- voice ---------- */
+let queue = [], current = 0, busy = false;
+function setTalking(on){ $('kaka').classList.toggle('talking', on); }
+function showLine(l){ $('bubHi').textContent = l.hi; $('bubRom').textContent = l.rom; }
+function say(line, urgent){
+  if (urgent){ queue = []; busy = false; current++; if (synth) synth.cancel(); setTalking(false); }
+  queue.push(line); pump();
+}
+function pump(){
+  if (busy || !queue.length) return;
+  const line = queue.shift(); const id = ++current; busy = true;
+  showLine(line);
+  const done = () => { if (id !== current) return; busy = false; setTalking(false); pump(); };
+  const spoken = !muted && synth && voices.length;
+  if (!spoken){ setTalking(true); setTimeout(done, Math.max(2200, line.hi.length*85)); return; }
+  const u = new SpeechSynthesisUtterance(line.hi);
+  u.lang = 'hi-IN';
+  const v = voices[$('voice').selectedIndex]; if (v) u.voice = v;
+  u.pitch = 0.7; u.rate = 0.86; u.volume = 1;
+  u.onstart = () => { if (id === current) setTalking(true); };
+  u.onend = done; u.onerror = done;
+  setTimeout(done, line.hi.length*170 + 5000);
+  try { synth.speak(u); } catch(e){ done(); }
+}
+function loadVoices(){
+  if (!synth) { $('voice').innerHTML = '<option>Voice not supported here</option>'; $('voiceHint').textContent = 'This browser cannot speak. Kaka will show captions only. Use Chrome or Edge.'; return; }
+  const all = synth.getVoices();
+  voices = all.filter(v => /^hi/i.test(v.lang));
+  const sel = $('voice'); sel.innerHTML = '';
+  if (!voices.length){
+    sel.innerHTML = '<option>No Hindi voice found</option>';
+    $('voiceHint').textContent = 'No Hindi voice on this device, so Kaka shows captions only. On Windows: Settings, Time and language, Speech, add Hindi voices. Then reload.';
+    return;
+  }
+  const pref = voices.findIndex(v => /hemant|madhur|male/i.test(v.name));
+  voices.forEach(v => { const o = document.createElement('option'); o.textContent = v.name; sel.appendChild(o); });
+  sel.selectedIndex = pref >= 0 ? pref : 0;
+  $('voiceHint').textContent = LIVE ? 'Browsers allow sound only after a click. Click anywhere once so Kaka can speak.' :
+    'Browsers allow sound only after a click. Press Restart once to run it again with the voice. Pick a deeper voice if one is listed.';
+}
+if (synth){ synth.onvoiceschanged = loadVoices; }
+loadVoices(); setTimeout(loadVoices, 800);
+
+/* ---------- Kaka's face ---------- */
+function setMood(m){
+  const L = $('browL'), R = $('browR'), M = $('mouthLine');
+  if (m === 'watch'){ L.setAttribute('y1',78); L.setAttribute('y2',70); R.setAttribute('y1',70); R.setAttribute('y2',78); M.setAttribute('d','M88 134 L112 134'); }
+  else if (m === 'alarm'){ L.setAttribute('y1',72); L.setAttribute('y2',62); R.setAttribute('y1',62); R.setAttribute('y2',72); M.setAttribute('d','M88 140 Q100 129 112 140'); }
+  else { L.setAttribute('y1',76); L.setAttribute('y2',72); R.setAttribute('y1',72); R.setAttribute('y2',76); M.setAttribute('d','M86 132 Q100 142 114 132'); }
+}
+
+/* ---------- history ---------- */
+function stamp(){ const s = S ? S.n : 0; return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function addEvent(text, kind){ events.unshift({ t:stamp(), text, kind }); renderLog(); }
+function renderLog(){
+  const ul = $('log'); ul.innerHTML = '';
+  events.forEach(e => { const li = document.createElement('li'); li.className = e.kind; li.innerHTML = '<time></time><span></span>'; li.firstChild.textContent = e.t; li.lastChild.textContent = e.text; ul.appendChild(li); });
+  $('logEmpty').style.display = events.length ? 'none' : 'block';
+}
+
+/* ---------- per-second charts ---------- */
+const NWIN = 45;
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function sizeCanvas(cv){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return null;
+  if (cv.width !== Math.round(w*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+  return { c, w, h };
+}
+function drawChart(cv, o){
+  const z = sizeCanvas(cv); if (!z) return;
+  const { c, w, h } = z;
+  const L = 46, R = 14, T = 10, B = 22, pw = w-L-R, ph = h-T-B;
+  const X = i => L + pw*(i/(NWIN-1)), Y = v => T + ph*(1-(v-o.lo)/(o.hi-o.lo));
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), teal = css('--teal');
+  c.font = '12px Hind, Nirmala UI, system-ui, sans-serif'; c.textBaseline = 'middle';
+  for (let k = 0; k <= 4; k++){
+    const v = o.lo + (o.hi-o.lo)*k/4, y = Y(v);
+    c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(L,y); c.lineTo(w-R,y); c.stroke();
+    c.fillStyle = muted; c.textAlign = 'right'; c.fillText(o.fmt(v), L-6, y);
+  }
+  c.textAlign = 'left'; c.fillStyle = muted; c.textBaseline = 'alphabetic';
+  c.fillText('45 s ago', L, h-5); c.textAlign = 'right'; c.fillText('now', w-R, h-5);
+  if (o.band){
+    const y1 = Y(Math.min(o.hi, o.band.hi)), y2 = Y(Math.max(o.lo, o.band.lo));
+    c.fillStyle = css('--teal-soft'); c.fillRect(L, y1, pw, y2-y1);
+    c.strokeStyle = teal; c.lineWidth = 1; c.setLineDash([4,4]); c.strokeRect(L, y1, pw, y2-y1); c.setLineDash([]);
+  }
+  const d = o.data, off = NWIN - d.length;
+  if (!d.length) return;
+  c.strokeStyle = ink; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+  d.forEach((v,i) => { const x = X(i+off), y = Y(clamp(v,o.lo,o.hi)); i ? c.lineTo(x,y) : c.moveTo(x,y); }); c.stroke();
+  d.forEach((v,i) => { if (o.odd[i]){ c.fillStyle = css('--bad'); c.beginPath(); c.arc(X(i+off), Y(clamp(v,o.lo,o.hi)), 4.5, 0, 7); c.fill(); } });
+  const lx = X(d.length-1+off), ly = Y(clamp(d[d.length-1],o.lo,o.hi));
+  c.fillStyle = '#000'; c.strokeStyle = ink; c.lineWidth = 2.5; c.beginPath(); c.arc(lx, ly, 5.5, 0, 7); c.fill(); c.stroke();
+}
+/* In LIVE mode the chart range follows the real readings and the learned band. */
+function span(data, band, fixedLo, fixedHi){
+  if (!LIVE) return [fixedLo, fixedHi];
+  const xs = data.slice(); if (band){ xs.push(band.lo, band.hi); }
+  if (!xs.length) return [0, 1];
+  let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1;
+  return [Math.max(0, lo - pad), hi + pad];
+}
+
+/* ---------- live waveforms (scope): DEMO mode only, these are drawn, not measured ---------- */
+const SCN = 360, SR = 120;               // 3 seconds at 120 samples per second
+const scope = { vib:[], cur:[], t:0, vis:0, last:0 };
+for (let i = 0; i < SCN; i++){ scope.vib.push(0); scope.cur.push(0); }
+function vibSample(t, s){
+  const A = 0.22 + 0.5*s;
+  let x = A*(Math.sin(2*Math.PI*6*t) + 0.35*(1+2*s)*Math.sin(2*Math.PI*13*t + 1));
+  x *= 1 + 0.35*s*Math.sin(2*Math.PI*1.3*t);
+  x += (Math.random()-0.5)*(0.05 + 0.55*s);
+  if (Math.random() < 0.025*s) x += (Math.random() < 0.5 ? -1 : 1)*(0.5 + Math.random()*0.5);
+  return clamp(x, -1, 1);
+}
+function curSample(t, s){
+  let x = 0.05*Math.sin(2*Math.PI*18*t) + (Math.random()-0.5)*0.04;
+  x += s*(0.4*Math.sin(2*Math.PI*0.8*t) + (Math.random()-0.5)*0.5);
+  if (Math.random() < 0.02*s) x -= 0.6;
+  return clamp(x, -1, 1);
+}
+function drawScope(cv, buf, color){
+  const z = sizeCanvas(cv); if (!z) return;
+  const { c, w, h } = z, mid = h/2;
+  c.strokeStyle = css('--line'); c.lineWidth = 1;
+  c.beginPath(); c.moveTo(0, mid); c.lineTo(w, mid); c.stroke();
+  c.strokeStyle = color; c.lineWidth = 2; c.lineJoin = 'round'; c.shadowColor = color; c.shadowBlur = 8; c.beginPath();
+  buf.forEach((v,i) => { const x = w*i/(SCN-1), y = mid - v*(h/2-6); i ? c.lineTo(x,y) : c.moveTo(x,y); });
+  c.stroke(); c.shadowBlur = 0;
+}
+const slow = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scopeFrame(ts){
+  if (LIVE) return;
+  const dt = Math.min(0.1, (ts - (scope.last || ts))/1000); scope.last = ts;
+  if (S){
+    scope.vis += (S.sev - scope.vis)*Math.min(1, dt*3);
+    const k = Math.min(8, Math.max(1, Math.round(dt*SR)));
+    for (let i = 0; i < k; i++){
+      scope.t += 1/SR;
+      scope.vib.push(vibSample(scope.t, scope.vis)); scope.vib.shift();
+      scope.cur.push(curSample(scope.t, scope.vis)); scope.cur.shift();
+    }
+    const col = scope.vis < 0.25 ? css('--teal') : scope.vis < 0.6 ? css('--warn') : css('--bad');
+    drawScope($('scVib'), scope.vib, col);
+    drawScope($('scCur'), scope.cur, col);
+  }
+  if (slow) setTimeout(() => requestAnimationFrame(scopeFrame), 250); else requestAnimationFrame(scopeFrame);
+}
+
+/* ---------- render ---------- */
+function render(){
+  const win = S.hist.slice(-NWIN), last = S.hist[S.hist.length-1];
+  const lv = S.level;
+  $('sign').dataset.level = lv;
+  $('word').firstChild.nodeValue = LABEL[lv][0]; $('wordHi').textContent = LABEL[lv][1];
+  if (S.running){ $('sub').textContent = lv === 'learn' ? SUB.learn + ' (' + S.learned + ' of ' + S.learnN + ' seconds)' : SUB[lv]; }
+  const six = S.hist.slice(-6), cells = $('strip').children;
+  for (let i = 0; i < 6; i++){
+    const w = six[i - (6 - six.length)];
+    cells[i].className = !w ? '' : (w.scored ? (w.odd ? 'odd' : 'ok') : '');
+  }
+  const oc = six.filter(x=>x.odd).length;
+  $('oddCount').textContent = oc + ' of 6 odd';
+  if (last){
+    $('curBig').firstChild.nodeValue = last.cur.toFixed(0);
+    $('vibBig').firstChild.nodeValue = last.vrms.toFixed(3);
+    $('curSub').textContent = 'Change since last second ' + (last.chg>=0?'+':'') + last.chg.toFixed(0) + ' mA';
+    $('vibSub').textContent = 'Peak ' + last.vpk.toFixed(2) + ' g';
+    if (LIVE){
+      $('lCur').firstChild.nodeValue = last.cur.toFixed(0);
+      $('lChg').firstChild.nodeValue = last.chg.toFixed(0);
+      $('lVr').firstChild.nodeValue = last.vrms.toFixed(3);
+      $('lVp').firstChild.nodeValue = last.vpk.toFixed(2);
+      $('lN').textContent = S.n;
+      $('lL').firstChild.nodeValue = S.learned;
+    } else {
+      const volt = 9.05 - (last.cur-410)*0.0035;
+      $('dVolt').firstChild.nodeValue = volt.toFixed(2);
+      $('dCur').firstChild.nodeValue = last.cur.toFixed(0);
+      $('dPow').firstChild.nodeValue = (volt*last.cur/1000).toFixed(1);
+      $('dX').firstChild.nodeValue = (last.vrms*0.70).toFixed(3);
+      $('dY').firstChild.nodeValue = (last.vrms*0.55).toFixed(3);
+      $('dZ').firstChild.nodeValue = (last.vrms*0.45).toFixed(3);
+    }
+  }
+  const b = S.base;
+  const bandC = b ? { lo:b.mean.cur-Z_LIMIT*b.std.cur, hi:b.mean.cur+Z_LIMIT*b.std.cur } : null;
+  const bandV = b ? { lo:b.mean.vrms-Z_LIMIT*b.std.vrms, hi:b.mean.vrms+Z_LIMIT*b.std.vrms } : null;
+  const dc = win.map(w=>w.cur), dv = win.map(w=>w.vrms);
+  const [cl, ch] = span(dc, bandC, 360, 680), [vl, vh] = span(dv, bandV, 0, 0.25);
+  drawChart($('cvCur'), { data: dc, odd: win.map(w=>w.odd), lo:cl, hi:ch, fmt:v=>v.toFixed(0), band: bandC });
+  drawChart($('cvVib'), { data: dv, odd: win.map(w=>w.odd), lo:vl, hi:vh, fmt:v=>v.toFixed(vh < 0.5 ? 3 : 2), band: bandV });
+  $('rec').textContent = REC[lv];
+  $('clock').textContent = (LIVE ? 'Box time ' : 'Demo time ') + stamp();
+  const canApprove = (LIVE ? !!S.agentAsked : lv === 'inspect') && !S.approved;
+  $('bApprove').disabled = !canApprove;
+  $('apNote').textContent = S.approved ? 'Approved at ' + S.approvedAt + (LIVE ? '. Sent to Kaka\'s agent. See the WhatsApp buttons below.' : '. Mechanic request sent (simulated).') :
+    ((LIVE ? S.agentAsked : lv === 'inspect') ? 'Kaka is asking for an inspection. Approve to log it.' : 'Available when Kaka asks for an inspection.');
+  setMood(MOOD[lv]);
+  if (!LIVE){
+    $('bFix').disabled = !S.running || (S.target === 0 && lv !== 'inspect' && lv !== 'warn');
+    $('bBad').disabled = !S.running || !S.base || S.target >= 0.99;
+    if (document.activeElement !== $('amt')){ $('amt').value = Math.round(S.target*100); }
+    $('amtOut').textContent = $('amt').value + '%';
+  }
+  $('motorBody').style.setProperty('--amp', (0.4 + 5.5*S.sev).toFixed(2));
+  $('motorCap').textContent = S.sev < 0.15 ? 'Runs smoothly' : S.sev < 0.6 ? 'Starting to run rough' : 'Running rough';
+}
+
+/* ---------- flow ---------- */
+function onLevel(prev, next){
+  if (prev === 'learn' && next === 'ok'){ say(LINES.learned); addEvent('Kaka learned what normal looks like.', 'info'); }
+  else if (next === 'warn' && prev !== 'inspect'){ hadAlert = true; say(LINES.warn); addEvent('Warning: readings are odd. Kaka keeps watching.', 'warn'); }
+  else if (next === 'inspect'){ hadAlert = true; say(LINES.inspect); addEvent(LIVE ? 'Inspect: alert sent to Kaka\'s agent by itself.' : 'Inspect: Kaka asks for an inspection. Voice alert played.', 'inspect'); }
+  else if (next === 'ok' && hadAlert){ hadAlert = false; if (!LIVE) S.approved = false; say(LINES.fixed); addEvent('Back to Normal.', 'ok'); }
+}
+function tick(){
+  const r = stepSim(S);
+  if (r.level !== r.prevLevel) onLevel(r.prevLevel, r.level);
+  render();
+}
+function start(auto){
+  clearInterval(timer);
+  S = createSim(7); S.auto = auto !== false; S.running = true; hadAlert = false; events = []; renderLog();
+  say(LINES.greet, true);
+  tick();
+  timer = setInterval(tick, 1000);
+}
+$('bReset').onclick = () => start(true);
+$('bBad').onclick = () => { if (!S || !S.running) return; S.auto = false; S.target = 1; render(); };
+$('bFix').onclick = () => { if (!S || !S.running) return; S.auto = false; S.target = 0; render(); };
+$('amt').oninput = () => {
+  if (!S.base){ $('amt').value = 0; render(); return; }   // Kaka is still learning normal
+  if (!S.running){ S.running = true; clearInterval(timer); timer = setInterval(tick, 1000); }
+  S.auto = false; S.target = Number($('amt').value)/100; render();
+};
+$('bApprove').onclick = () => {
+  if (!S || S.approved || !(LIVE ? S.agentAsked : S.level === 'inspect')) return;
+  S.approved = true; S.approvedAt = stamp();
+  addEvent('Owner approved the inspection.', 'info');
+  if (LIVE){ ownerSays('हाँ, बुला दो'); addEvent('Owner\'s yes sent to Kaka\'s agent.', 'info'); }
+  else addEvent('Mechanic request sent (simulated).', 'info');
+  say(LINES.approved); render();
+};
+$('bMute').onclick = () => { muted = !muted; $('bMute').textContent = muted ? 'Sound off' : 'Sound on'; $('bMute').setAttribute('aria-pressed', muted); if (muted && synth) synth.cancel(); };
+$('bSample').onclick = () => say(LINES.inspect, true);
+window.addEventListener('resize', () => { if (S) render(); });
+
+/* ---------- LIVE mode: real readings from `python -m ramukaka.live` ---------- */
+const LV = { Learning:'learn', Normal:'ok', Idle:'ok', Warning:'warn', Inspect:'inspect' };
+function esc(s){ const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+async function ownerSays(text){ try { await fetch('/owner', { method:'POST', body: JSON.stringify({ answer: text }) }); } catch(e){} }
+$('bNo').onclick = () => { ownerSays('नहीं'); addEvent('Owner said no. Kaka keeps watching.', 'info'); };
+$('bNoAnswer').onclick = () => { ownerSays('मिस्त्री ने फ़ोन नहीं उठाया'); addEvent('Mechanic did not answer. Asked the agent for the next one.', 'info'); };
+let lastAgent = '';
+function applyLive(st){
+  const prev = S.level;
+  S.hist = st.readings.map(r => ({ n:r.n, cur:r.cur, chg:r.chg, vrms:r.vrms, vpk:r.vpk, odd:r.odd, scored:r.scored }));
+  S.n = st.n; S.learned = st.learned; S.learnN = st.learn;
+  S.base = st.base; S.level = LV[st.level] || 'ok';
+  if (st.alerts !== S.alerts){ S.alerts = st.alerts; S.approved = false; }
+  S.agentAsked = st.agent.length > 0;
+  S.sev = (st.base && S.hist.length) ? clamp((S.hist[S.hist.length-1].vrms / st.base.mean.vrms - 1) / 4, 0, 1) : 0;
+  if (S.level !== prev) onLevel(prev, S.level);
+  const a = JSON.stringify(st.agent) + JSON.stringify(st.links);
+  if (a !== lastAgent){
+    lastAgent = a;
+    if (st.agent.length){
+      $('agentMsgs').innerHTML = st.agent.map(m => '<div class="amsg ' + m.who + '"><b>' +
+        ({box:'Box (alert sent by itself)', agent:'Kaka\'s agent', owner:'Owner'}[m.who] || m.who) + '</b>' + esc(m.text) + '</div>').join('');
+      $('agentBtns').style.display = 'flex';
+    }
+    $('waLinks').innerHTML = st.links.map(l => '<a class="wa" target="_blank" rel="noopener" href="' + esc(l.url) + '">WhatsApp ' + esc(l.name) + '</a>').join('');
+  }
+  render();
+}
+async function liveTick(){
+  try { applyLive(await (await fetch('/state', { cache:'no-store' })).json()); }
+  catch(e){ $('sub').textContent = 'Lost the connection to ramukaka.live. Is it still running?'; }
+}
+function goLive(st){
+  LIVE = true; document.body.classList.add('live');
+  $('badgeT').textContent = 'Live readings'; $('badgeS').textContent = 'From the box: INA219 and ADXL345';
+  $('footNote').textContent = 'In live mode every number on this page comes from the sensors on the box.';
+  S = { n:0, sev:0, target:0, hist:[], base:null, level:'learn', approved:false, running:true, learned:0, learnN:st.learn };
+  say(LINES.greet, true);
+  loadVoices();
+  applyLive(st);
+  timer = setInterval(liveTick, 1000);
+}
+(async function boot(){
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 1500);
+    const r = await fetch('/state', { cache:'no-store', signal: ctl.signal });
+    if (r.ok){ const st = await r.json(); if (st && st.readings){ goLive(st); return; } }
+  } catch(e){}
+  start(true);
+  requestAnimationFrame(scopeFrame);
+})();
+</script>
+</body>
+</html>
