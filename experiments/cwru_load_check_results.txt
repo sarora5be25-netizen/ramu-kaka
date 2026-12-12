@@ -1,0 +1,27 @@
+
+=== Feature set A: rms, peak, kurtosis (current box) ===
+all loads learned. held-out healthy: 5/250 windows odd (2.0%), Warning events 0, Inspect events 0 in 43 s of running
+  fault recordings reaching Warning: 60/60, Inspect: 60/60; median windows to Warning 4, to Inspect 6
+one load left out of learning (healthy windows of that load):
+  load 0:  28.6% windows odd,   2 Warning and   1 Inspect events in 20 s; faults at this load reaching Inspect: 15/15
+  load 1:   1.7% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15
+  load 2:   1.7% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15
+  load 3:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15
+
+=== Feature set B: crest factor, kurtosis (shape only) ===
+all loads learned. held-out healthy: 5/250 windows odd (2.0%), Warning events 0, Inspect events 0 in 43 s of running
+  fault recordings reaching Warning: 49/60, Inspect: 45/60; median windows to Warning 4, to Inspect 6
+one load left out of learning (healthy windows of that load):
+  load 0:   1.7% windows odd,   0 Warning and   0 Inspect events in 20 s; faults at this load reaching Inspect: 12/15
+  load 1:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 12/15
+  load 2:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 10/15
+  load 3:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 11/15
+
+=== Feature set C: shape, plus RMS big-jump check at 6 spreads ===
+all loads learned. held-out healthy: 5/250 windows odd (2.0%), Warning events 0, Inspect events 0 in 43 s of running
+  fault recordings reaching Warning: 60/60, Inspect: 60/60; median windows to Warning 4, to Inspect 6
+one load left out of learning (healthy windows of that load):
+  load 0:   1.7% windows odd,   0 Warning and   0 Inspect events in 20 s; faults at this load reaching Inspect: 15/15
+  load 1:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15
+  load 2:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15
+  load 3:   0.8% windows odd,   0 Warning and   0 Inspect events in 40 s; faults at this load reaching Inspect: 15/15

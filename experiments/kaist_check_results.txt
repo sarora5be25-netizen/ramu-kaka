@@ -1,0 +1,36 @@
+
+=== learned 2 Nm, load guard off ===
+  healthy 2 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 0/120
+  healthy 4 Nm (NEVER learned): 4 Warning events in 480 s (30 per hour); windows marked 'new load': 0/480
+  bearing_outer_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+  bearing_inner_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+  misalignment_03      2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+  unbalance_1751mg     2 Nm: Warning 3/4 (median 27 s), Inspect 0/4
+  unbalance_1751mg     4 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+
+=== learned 2 Nm, load guard ON ===
+  healthy 2 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 0/120
+  healthy 4 Nm (NEVER learned): 0 Warning events in 480 s (0 per hour); windows marked 'new load': 476/480
+  bearing_outer_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s), 'new load' windows 0
+  bearing_inner_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s), 'new load' windows 0
+  misalignment_03      2 Nm: Warning 4/4 (median 4 s), Inspect 1/4 (median 6 s), 'new load' windows 425
+  unbalance_1751mg     2 Nm: Warning 0/4, Inspect 0/4, 'new load' windows 67
+  unbalance_1751mg     4 Nm: Warning 0/4, Inspect 0/4, 'new load' windows 476
+
+=== learned 2 Nm and 4 Nm, load guard off ===
+  healthy 2 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 0/120
+  healthy 4 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 0/120
+  bearing_outer_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+  bearing_inner_race   2 Nm: Warning 4/4 (median 4 s), Inspect 4/4 (median 6 s)
+  misalignment_03      2 Nm: Warning 1/4 (median 4 s), Inspect 1/4 (median 6 s)
+  unbalance_1751mg     2 Nm: Warning 0/4, Inspect 0/4
+  unbalance_1751mg     4 Nm: Warning 0/4, Inspect 0/4
+
+=== learned 2 Nm and 4 Nm, load guard ON ===
+  healthy 2 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 0/120
+  healthy 4 Nm (learned): 0 Warning events in 120 s (0 per hour); windows marked 'new load': 9/120
+  bearing_outer_race   2 Nm: Warning 1/4 (median 4 s), Inspect 1/4 (median 6 s), 'new load' windows 146
+  bearing_inner_race   2 Nm: Warning 1/4 (median 4 s), Inspect 1/4 (median 6 s), 'new load' windows 130
+  misalignment_03      2 Nm: Warning 1/4 (median 4 s), Inspect 0/4, 'new load' windows 460
+  unbalance_1751mg     2 Nm: Warning 0/4, Inspect 0/4, 'new load' windows 67
+  unbalance_1751mg     4 Nm: Warning 0/4, Inspect 0/4, 'new load' windows 137
