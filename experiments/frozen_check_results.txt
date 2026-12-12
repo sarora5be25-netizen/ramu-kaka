@@ -1,0 +1,7 @@
+Part 1: CWRU, 24 fault recordings at 48 kHz, settings frozen
+  current box (rms, peak, kurtosis): all loads learned, faults reaching Inspect 24/24; load left out of learning, its faults reaching Inspect: load 0: 6/6, load 1: 6/6, load 2: 6/6, load 3: 6/6
+  set C (shape + RMS jump): all loads learned, faults reaching Inspect 24/24; load left out of learning, its faults reaching Inspect: load 0: 6/6, load 1: 6/6, load 2: 6/6, load 3: 6/6
+
+Part 2: KAIST real motor, crest factor + current change + RMS jump (no kurtosis in our windows)
+  learned 2 Nm: healthy 2 Nm 0 Warnings in 120 s; healthy 4 Nm (never learned) 0 Warnings in 480 s; Inspect reached: bearing_outer_race 2 Nm 4/4, bearing_inner_race 2 Nm 4/4, misalignment_03 2 Nm 1/4, unbalance_1751mg 2 Nm 0/4, unbalance_1751mg 4 Nm 0/4
+  learned 2 Nm and 4 Nm: healthy 2 Nm 0 Warnings in 120 s; healthy 4 Nm 0 Warnings in 120 s; Inspect reached: bearing_outer_race 2 Nm 1/4, bearing_inner_race 2 Nm 1/4, misalignment_03 2 Nm 0/4, unbalance_1751mg 2 Nm 0/4, unbalance_1751mg 4 Nm 0/4
