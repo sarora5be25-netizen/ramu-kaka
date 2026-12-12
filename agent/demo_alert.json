@@ -1,0 +1,13 @@
+{
+  "machine": "Motor 1 (bench DC motor)",
+  "level": "Inspect",
+  "odd_windows": "6 of 6",
+  "current_mA": 607,
+  "current_normal_mA": "405 to 415",
+  "vibration_g_rms": 0.206,
+  "vibration_normal_g_rms": "0.040 to 0.048",
+  "vibration_peak_g": 0.71,
+  "vibration_peak_normal_g": "0.14 to 0.18",
+  "next_idle": "today 1 pm to 2 pm, lunch break",
+  "worker_note": "none"
+}
