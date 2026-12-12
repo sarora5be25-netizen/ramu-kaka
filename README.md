@@ -109,6 +109,10 @@ To reproduce, download the CWRU data from the Case Western Reserve University Be
 
 We chose the shape features and the jump limit after seeing these same recordings, so this is a promising second look, not a fresh test. The box does not use them yet: the firmware would have to send kurtosis too.
 
+`experiments/frozen_check.py` then tested the same settings, unchanged, on data they were not chosen on (output in `experiments/frozen_check_results.txt`):
+- CWRU's normal recordings are at 48 kHz, but our earlier scripts compared them with 12 kHz fault recordings, so part of the difference could be the sample rate. With 24 fault recordings at 48 kHz that we had never used, both the current features and the shape features catch 24 of 24, also at a load left out of learning.
+- On the KAIST motor (a different machine) we could test only part of the idea, crest factor without kurtosis. A load it never learned gave 0 Warnings instead of 30 per hour, and bearing faults were still caught 4 of 4. But misalignment dropped to 1 of 4 and unbalance to 0 of 4. So the shape idea cuts false alarms on two machines, at a cost on faults that change the current or the shake without changing its shape. The false-alarm number on a new load has still not been checked on healthy data from a third machine.
+
 ### Real motor with current and vibration (KAIST data)
 
 `experiments/kaist_check.py` runs the repo's own detector on 720 one-second windows we cut from the KAIST rotating-machine dataset (lab motor, one phase of current, vibration reduced to about 1 kHz, 2 Nm and 4 Nm load). Output in `experiments/kaist_check_results.txt`.
@@ -133,8 +137,8 @@ We also tested a "load guard" that uses the current to say "new load, learning" 
 | Phone app and voice prompts | Not built. A text interface stands in |
 | Speech recognition in Indian languages | Not built. A 2026 benchmark by Josh Talks and AI4Bharat reported high error for some global models on Indian speech |
 | Dashboard in the 5 Dec video | Simulated numbers, labelled on screen. Kept as the demo mode of `dashboard/ramu_kaka_dashboard.html` |
-| Live dashboard with real readings | Written: the same page in live mode, fed by the box over USB. No slider, no fake fault button. Tested with recorded and made-up readings, not yet with our board |
-| Firmware for our bench parts (INA219, ADXL345, LEDs, DFPlayer, L298N) | Written for NodeMCU and ESP32, checked for errors on a computer, not yet flashed. The sketch used in the video was not kept |
+| Live dashboard with real readings | The same page in live mode, fed by the box over USB. No slider, no fake fault button. Tested with the firmware's own output from a PC run, not yet with our board. See `VERIFY.md` |
+| Firmware for our bench parts (INA219, ADXL345, LEDs, DFPlayer, L298N) | Compiles for the NodeMCU (ESP8266 core 3.1.2, no errors or warnings). Its logic runs on a PC with a simulated motor and its output drives live mode to Inspect (`tests/test_firmware_host.py`). Not yet flashed on our board. ESP32 build not checked. The sketch used in the video was not kept |
 | Lyzr agent (plan, owner's yes, mechanic, history) | Built in Lyzr Agent Studio and tested on one alert. `live.py` now calls it by itself at Inspect, through the API. Tested with a stand-in server, not yet live. See `agent/` |
 | Contacting mechanics | WhatsApp link with the agent's message; the owner presses send. Free, no paid API. Next mechanic if the first does not pick up |
 | Payment, dealers | Not built |
@@ -166,7 +170,7 @@ python -m pytest
 3. Run `python -m ramukaka.live --port COM5` (Windows) or `--port /dev/ttyUSB0` (Linux), and open http://localhost:8765.
 4. Keep the motor running normally for the first minute while Kaka learns. Every reading is saved to `ramu_kaka_log.csv`.
 
-To try it without a board: `python -m ramukaka.live --replay some_saved_readings.csv`. The plan for real tests is in `FIELD_TEST.md`, and `experiments/bench_proof.py` turns logged runs into the results table.
+To try it without a board: `python -m ramukaka.live --replay experiments/sample_run_firmware_sim.csv` (output of our firmware running on a PC with a simulated motor). What is verified and the steps to verify the rest are in `VERIFY.md`. The plan for real tests is in `FIELD_TEST.md`, and `experiments/bench_proof.py` turns logged runs into the results table.
 
 ## References
 
