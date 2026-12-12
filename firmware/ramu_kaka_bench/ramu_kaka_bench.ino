@@ -68,7 +68,7 @@ float meanF[4], m2F[4];
 long  seen = 0;
 bool  recent[OF_LAST];
 int   pos = 0, filled = 0;
-float lastCur = 0;
+float lastCur = -1;                // no window yet
 int   lastLevel = -1;                // 0 normal, 1 warning, 2 inspect
 
 void say(int track) { if (haveVoice) df.play(track); }
@@ -95,7 +95,7 @@ void readWindow(float f[4]) {
     if (fabs(a) > peak) peak = fabs(a);
   }
   f[0] = sqrt(cs / N);               // current_rms (a DC motor: close to its mean current)
-  f[1] = fabs(f[0] - lastCur);       // current_change since the last window
+  f[1] = lastCur < 0 ? 0 : fabs(f[0] - lastCur);   // current_change since the last window
   f[2] = sqrt(av / N);               // vib_rms
   f[3] = peak;                       // vib_peak
   lastCur = f[0];
