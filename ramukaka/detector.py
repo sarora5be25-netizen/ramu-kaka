@@ -17,14 +17,17 @@ def machine_state(current_rms, idle_below=IDLE_BELOW):
 
 
 class Baseline:
-    def __init__(self, contamination=0.01, seed=0):
+    def __init__(self, contamination=0.01, seed=0, idle_below=IDLE_BELOW):
         self.models = {}
         self.contamination = contamination
         self.seed = seed
+        # A clamp on a workshop motor sees amps; our bench DC motor draws about
+        # 0.4 A, so the idle limit has to be set for each machine.
+        self.idle_below = idle_below
 
     def fit(self, X, min_windows=50):
         X = np.asarray(X, dtype=float)
-        states = np.array([machine_state(row[0]) for row in X])
+        states = np.array([machine_state(row[0], self.idle_below) for row in X])
         for s in ("running", "idle"):
             part = X[states == s]
             if len(part) < min_windows:
@@ -45,7 +48,7 @@ class Baseline:
         current), which the forest can miss when the other numbers are normal.
         The box runs the second check too, so the two behave alike.
         """
-        s = machine_state(x[0])
+        s = machine_state(x[0], self.idle_below)
         if s not in self.models:
             return False
         scaler, forest = self.models[s]
