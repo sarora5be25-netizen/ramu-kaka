@@ -80,6 +80,8 @@ Calibration has two stages. Stage 1 is a lab motor: healthy readings under sever
 
 Offline mode covers sensor monitoring, local alerts, machine history and basic inspection suggestions. Connected mode adds mechanic contact, parts inquiries and notifications. Nothing goes out without the owner's yes.
 
+Steps 4 to 7 are built as an agent in Lyzr Agent Studio (model: OpenAI gpt-6-astra). We tested it on 7 Dec 2026 with the alert from our bench run. The agent is not wired to the box yet: in the demo we pasted the alert JSON into the Lyzr Playground by hand, and its messages to mechanics are simulated. The agent's instructions, the alert and the full demo run are in `agent/`.
+
 ## Evidence so far
 
 `experiments/cwru_validation.py` runs the same two checks as the detector (Isolation Forest plus the far-from-normal check) on the Case Western Reserve University bearing data, which is real vibration recorded on a lab test rig. It is a separate script. It uses three vibration numbers per window (RMS, peak and kurtosis, 2048 samples at 12 kHz), not the four numbers of the full detector, and it counts odd windows one by one, without the 4-of-6 rule. The output is saved in `experiments/cwru_results.txt`.
@@ -108,6 +110,7 @@ To reproduce, download the CWRU data from the Case Western Reserve University Be
 | Wireless link from box to laptop | Not built. The firmware prints over USB serial |
 | Phone app and voice prompts | Not built. A text interface stands in |
 | Speech recognition in Indian languages | Not built. A 2026 benchmark by Josh Talks and AI4Bharat reported high error for some global models on Indian speech |
+| Lyzr agent (plan, owner's yes, mechanic, history) | Built in Lyzr Agent Studio and tested on one bench alert. Not wired to the box: the alert is pasted in by hand. See `agent/` |
 | Calls to mechanics and dealers, payment | Simulated |
 | Testing plan (recall, false-alarm rate, alert delay, uptime) | Not run yet. Precision and F1 need properly labelled data we do not have |
 | Running cost of the assistant | Unknown |
