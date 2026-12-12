@@ -4,7 +4,7 @@ An inspection-support box and phone assistant for small workshops that run old m
 
 Team LogicXLoop (Sirjan Kaur, Gurman Gill, Avneet Kaur, Manpreet Kaur). Idea submission for Tech4Bharat 2026, problem statement 4.3: small factories lose production to breakdowns they cannot see coming.
 
-Status: idea stage. The detector, simulator, assistant steps and tests run. We have not tested on a real motor, the firmware has not run on a board, and the voice and outside-contact parts are simulated. Each section below says what is done and what is not.
+Status (13 Dec 2026): bench prototype. The detector, the live tool, the Lyzr agent link and the tests run. Our 5 Dec video shows a real bench motor, sensors, LEDs and speaker, but the dashboard in that video ran on simulated numbers (it says so on screen). Since then we added the code to show only real sensor readings and to send alerts to the agent by itself, but it has not yet been run on our board. We have not tested on a real workshop machine. Each section below says what is done and what is not.
 
 ## The problem
 
@@ -80,7 +80,7 @@ Calibration has two stages. Stage 1 is a lab motor: healthy readings under sever
 
 Offline mode covers sensor monitoring, local alerts, machine history and basic inspection suggestions. Connected mode adds mechanic contact, parts inquiries and notifications. Nothing goes out without the owner's yes.
 
-Steps 4 to 7 are built as an agent in Lyzr Agent Studio (model: OpenAI gpt-6-astra). We tested it on 7 Dec 2026 with the alert from our bench run. The agent is not wired to the box yet: in the demo we pasted the alert JSON into the Lyzr Playground by hand, and its messages to mechanics are simulated. The agent's instructions, the alert and the full demo run are in `agent/`.
+Steps 4 to 7 are built as an agent in Lyzr Agent Studio (model: OpenAI gpt-6-astra). We tested it on 7 Dec 2026 with an alert carrying the numbers shown on our demo dashboard. In that demo we pasted the alert into the Lyzr Playground by hand. Since 13 Dec, `ramukaka/live.py` sends the alert to the agent through Lyzr's API by itself when a machine reaches Inspect (tested against a stand-in server, not yet with the board). Mechanics are contacted through a WhatsApp link that opens with the agent's message typed in; the owner presses send. The agent's instructions, the alert and the full demo run are in `agent/`.
 
 ## Evidence so far
 
@@ -98,20 +98,47 @@ Do not read this as the accuracy we will get. The faults in that data were cut i
 
 To reproduce, download the CWRU data from the Case Western Reserve University Bearing Data Center (or clone a copy such as `XiongMeijing/CWRU-1`). The script expects a `Normal` folder and a `12k_DE` folder of `.mat` files inside the folder you point it at. We did not copy the data into this repo. We last ran it with numpy 2.5, scipy 1.18 and scikit-learn 1.9.
 
+### Follow-up on the 28.6% (13 Dec 2026)
+
+`experiments/cwru_load_check.py` counts what the owner would actually see (Warning and Inspect events from the 4-of-6 rule) and tries shape features that change less with load: crest factor and kurtosis, plus a check for very large vibration jumps. Output in `experiments/cwru_load_check_results.txt`.
+
+| One motor load left out of learning | Current features | Shape features + jump check |
+|---|---|---|
+| Healthy windows of that load flagged (load 0) | 28.6%, 2 Warning and 1 Inspect events in 20 s | 1.7%, no events |
+| Fault recordings at the unseen load reaching Inspect | 60 of 60 | 60 of 60 |
+
+We chose the shape features and the jump limit after seeing these same recordings, so this is a promising second look, not a fresh test. The box does not use them yet: the firmware would have to send kurtosis too.
+
+### Real motor with current and vibration (KAIST data)
+
+`experiments/kaist_check.py` runs the repo's own detector on 720 one-second windows we cut from the KAIST rotating-machine dataset (lab motor, one phase of current, vibration reduced to about 1 kHz, 2 Nm and 4 Nm load). Output in `experiments/kaist_check_results.txt`.
+
+| Learned | Healthy, false Warnings | Bearing outer and inner race | Misalignment | Unbalance |
+|---|---|---|---|---|
+| 2 Nm only | 0 at 2 Nm; 30 per hour at 4 Nm, which it never learned | 4/4 rounds, Warning in 4 s, Inspect in 6 s | 4/4, Inspect in 6 s | 2 Nm: Warning 3/4 after about 27 s, no Inspect |
+| 2 Nm and 4 Nm | 0 at both loads | 4/4, 4 s and 6 s | 1/4 | 0/4 |
+
+We also tested a "load guard" that uses the current to say "new load, learning" instead of alarming. It removed the false alarms but hid real faults that change the current, so we do not use it. The fix that works on both datasets is to learn every load the machine runs at, and mild unbalance stays hard to catch. One recording per condition, so the 4 rounds are repeats, not independent trials.
+
 ## What works and what does not
 
 | Item | Status |
 |---|---|
 | Detector, simulator, assistant steps, alert levels | Work. 7 tests pass |
 | CWRU real-data check | Done, with the caveats above |
-| Real motor test | Not done. The demo uses made-up data, so its numbers only show that the code runs |
-| Firmware | Written for one machine, never run on a board |
+| Real motor test | Our bench motor and sensors are real, but we have no measured results from them yet. `python -m ramukaka.demo` uses made-up data, so its numbers only show that the code runs. Lab data checks: CWRU and KAIST, below |
+| Firmware for the 4-machine design (SCT-013, MPU6050) | `firmware/ramu_kaka`, written for one machine, never run on a board |
 | Four machines on one board | Needs the multiplexer. Not built and not in the price estimate |
 | Wireless link from box to laptop | Not built. The firmware prints over USB serial |
 | Phone app and voice prompts | Not built. A text interface stands in |
 | Speech recognition in Indian languages | Not built. A 2026 benchmark by Josh Talks and AI4Bharat reported high error for some global models on Indian speech |
-| Lyzr agent (plan, owner's yes, mechanic, history) | Built in Lyzr Agent Studio and tested on one bench alert. Not wired to the box: the alert is pasted in by hand. See `agent/` |
-| Calls to mechanics and dealers, payment | Simulated |
+| Dashboard in the 5 Dec video | Simulated numbers, labelled on screen. Kept as the demo mode of `dashboard/ramu_kaka_dashboard.html` |
+| Live dashboard with real readings | Written: the same page in live mode, fed by the box over USB. No slider, no fake fault button. Tested with recorded and made-up readings, not yet with our board |
+| Firmware for our bench parts (INA219, ADXL345, LEDs, DFPlayer, L298N) | Written for NodeMCU and ESP32, checked for errors on a computer, not yet flashed. The sketch used in the video was not kept |
+| Lyzr agent (plan, owner's yes, mechanic, history) | Built in Lyzr Agent Studio and tested on one alert. `live.py` now calls it by itself at Inspect, through the API. Tested with a stand-in server, not yet live. See `agent/` |
+| Contacting mechanics | WhatsApp link with the agent's message; the owner presses send. Free, no paid API. Next mechanic if the first does not pick up |
+| Payment, dealers | Not built |
+| Offline | Lights and voice on the box need no internet. Alerts for the agent wait in an outbox file until the internet is back |
 | Testing plan (recall, false-alarm rate, alert delay, uptime) | Not run yet. Precision and F1 need properly labelled data we do not have |
 | Running cost of the assistant | Unknown |
 
@@ -132,6 +159,15 @@ python -m ramukaka.demo
 python -m pytest
 ```
 
+### Live mode with the box
+
+1. Flash `firmware/ramu_kaka_bench/ramu_kaka_bench.ino` (check the pins first).
+2. Optional, for the agent: set `LYZR_API_KEY` to your key from Lyzr (Account, API keys). Never commit it. Copy `contacts.example.json` to `contacts.json` and put in your mechanics' numbers.
+3. Run `python -m ramukaka.live --port COM5` (Windows) or `--port /dev/ttyUSB0` (Linux), and open http://localhost:8765.
+4. Keep the motor running normally for the first minute while Kaka learns. Every reading is saved to `ramu_kaka_log.csv`.
+
+To try it without a board: `python -m ramukaka.live --replay some_saved_readings.csv`. The plan for real tests is in `FIELD_TEST.md`, and `experiments/bench_proof.py` turns logged runs into the results table.
+
 ## References
 
 | Source | Used for | Link |
@@ -145,6 +181,7 @@ python -m pytest
 | Single-point fault detection on ships (MIT) | Later research idea, not promised | https://emsg.mit.edu/wp-content/uploads/2024/12/Dashboard_Nonintrusive_Electromechanical_Fault_Detection_and_Diagnostics.pdf |
 | Load disaggregation for textile motors | Later research idea, not promised | https://arxiv.org/html/2601.01616v1 |
 | CWRU Bearing Data Center | Real-data check | https://engineering.case.edu/bearingdatacenter |
+| KAIST rotating-machine dataset (CC BY 4.0) | Real motor current and vibration check | https://data.mendeley.com/datasets/ztmf3m7h5x |
 
 ## Credits and licence
 
