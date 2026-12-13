@@ -160,13 +160,13 @@ footer a{color:var(--mint)}
     <p class="sub">The same detector as the box. It learns only healthy running and never sees a fault before the test.</p>
     <table>
       <tr><th>Test</th><th>Result</th></tr>
-      <tr><td>Case Western Reserve University bearing data: fault recordings that reach Inspect</td><td class="good">60 of 60</td></tr>
-      <tr><td>Same data, 24 fault recordings it had never seen, settings frozen</td><td class="good">24 of 24</td></tr>
-      <tr><td>Healthy readings flagged by mistake at a motor load it never learned</td><td class="good">1.7% (was 28.6% before our fix)</td></tr>
-      <tr><td>KAIST motor data (current and vibration): bearing faults</td><td class="good">4 of 4</td></tr>
-      <tr><td>KAIST: misalignment and unbalance</td><td class="weak">still weak, we are working on it</td></tr>
+      <tr><td>Case Western Reserve University bearing data: fault recordings that reach Inspect, settings frozen before the test</td><td class="good">24 of 24</td></tr>
+      <tr><td>Same data: healthy readings flagged by mistake at a motor load it never learned</td><td class="good">1.7% (was 28.6% before our fix)</td></tr>
+      <tr><td>KAIST motor data (current and vibration), learned at one load: bearing faults</td><td class="good">4 of 4, in about 6 s</td></tr>
+      <tr><td>KAIST: misalignment and unbalance</td><td class="weak">still weak</td></tr>
+      <tr><td>KAIST: bearing faults when it learns two loads at once</td><td class="weak">drops to 1 of 4, our next fix</td></tr>
     </table>
-    <p class="note">These are lab datasets with faults made on purpose. Real wear in a workshop will be harder to catch. The scripts and outputs are in the experiments folder of our repo.</p>
+    <p class="note">These are lab datasets with faults made on purpose, so real wear in a workshop will be harder to catch. We chose the false-alarm fix on the same CWRU data, so it still needs a fresh test. Every script and its output is in the experiments folder of our repo.</p>
   </div>
 </section>
 
@@ -179,11 +179,11 @@ footer a{color:var(--mint)}
         <li>Bench prototype with sensors, lights and Hindi voice</li>
         <li>Detector that learns normal, with Normal, Warning and Inspect levels</li>
         <li>Lyzr agent that writes the Hindi plan and waits for a yes</li>
-        <li>Firmware that compiles for the board, and 16 automated tests</li>
+        <li>Board firmware written and compile-checked, plus 16 automated tests</li>
       </ul></div>
       <div class="card todo"><h3>Not done yet</h3><ul>
         <li>The dashboard values in the video and in the demo page are simulated, and labelled so</li>
-        <li>Live mode is built and tested in software, not yet on our board</li>
+        <li>Live mode is built and tested in software, not yet on our board or with our real Lyzr key</li>
         <li>No test on a real loom yet</li>
         <li>Next: one box on a real machine in a small shed in Punjab</li>
       </ul></div>
