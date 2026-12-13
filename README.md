@@ -2,7 +2,7 @@
 
 An inspection-support box and phone assistant for small workshops that run old machines. It tells the owner which machine to check and what a technician should inspect. It does not repair anything, does not name the broken part and does not give a failure date.
 
-Team LogicXLoop (Sirjan Kaur, Gurman Gill, Avneet Kaur, Manpreet Kaur). Idea submission for Tech4Bharat 2026, problem statement 4.3: small factories lose production to breakdowns they cannot see coming.
+Team LogicXLoop (Sirjan Kaur, Gurman Gill, Avneet Sidhu, Manpreet Kaur). Idea submission for Tech4Bharat 2026, problem statement 4.3: small factories lose production to breakdowns they cannot see coming.
 
 Status (13 Dec 2026): bench prototype. The detector, the live tool, the Lyzr agent link and the tests run. Our 5 Dec video shows a real bench motor, sensors, LEDs and speaker, but the dashboard in that video ran on simulated numbers (it says so on screen). Since then we added the code to show only real sensor readings and to send alerts to the agent by itself, but it has not yet been run on our board. We have not tested on a real workshop machine. Each section below says what is done and what is not.
 
