@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramu Kaka | Team LogicXLoop, Tech4Bharat 2026</title>
+<meta name="description" content="Ramu Kaka warns small workshops in Hindi before a motor breaks. Prototype by Team LogicXLoop, Thapar Institute, for Tech4Bharat 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f1722;--deep:#0d3b40;--teal:#0D5C63;--mint:#35E0D0;--sun:#FFC928;--red:#e2553b;--paper:#f6f4ee;--line:#d9d4c7;--txt:#26313a;--mute:#5b6770}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Hind,system-ui,sans-serif;font-size:18px;line-height:1.6;color:var(--txt);background:var(--paper)}
+a{color:inherit}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+header.hero{background:var(--ink);color:#fff;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:32px;align-items:end;padding-top:56px}
+.tag{display:inline-block;background:var(--sun);color:var(--ink);font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px}
+.hero h1{font-size:clamp(56px,9vw,104px);font-weight:800;margin:18px 0 8px;letter-spacing:-1px}
+.hero p.lead{font-size:clamp(20px,2.4vw,26px);max-width:30ch;margin:0 0 28px;color:#dfe9ea}
+.hero p.lead b{color:var(--sun);font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:40px}
+.btn{display:inline-block;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;border:2px solid var(--mint);color:#fff}
+.btn.main{background:var(--mint);color:var(--ink)}
+.btn:hover,.btn:focus-visible{transform:translateY(-1px);outline:none;box-shadow:0 0 0 3px rgba(53,224,208,.35)}
+.kakabox{position:relative;align-self:end}
+.kaka{width:100%;max-width:300px;display:block;margin-left:auto}
+.bubble{position:absolute;top:0;left:-10px;background:#fff;color:var(--ink);font-family:"Baloo 2";font-weight:600;font-size:20px;line-height:1.25;padding:12px 16px;border-radius:16px;max-width:190px}
+.bubble:after{content:"";position:absolute;bottom:-12px;right:40px;border:12px solid transparent;border-top-color:#fff;border-bottom:0}
+.team{border-top:1px solid #243140;color:#9fb2b8;font-size:15px;padding:14px 0}
+section{padding:72px 0}
+section h2{font-size:clamp(34px,4.5vw,46px);color:var(--ink);margin-bottom:10px}
+section .sub{color:var(--mute);max-width:60ch;margin:0 0 32px}
+.video{position:relative;padding-top:56.25%;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 18px 40px rgba(15,23,34,.18)}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;counter-reset:s}
+.step{padding:22px 20px;border-top:6px solid var(--teal);background:#fff;border-right:1px solid var(--line)}
+.step:last-child{border-right:0}
+.step:nth-child(2){border-top-color:var(--sun)}.step:nth-child(3){border-top-color:var(--red)}.step:nth-child(4){border-top-color:var(--mint)}
+.step h3{font-size:24px;color:var(--ink);margin:6px 0}
+.step .n{font-family:"Baloo 2";font-weight:800;font-size:15px;color:var(--mute)}
+.step p{margin:0;font-size:16px}
+.yes{margin-top:24px;background:var(--deep);color:#fff;border-radius:12px;padding:18px 22px;font-size:18px}
+.yes b{color:var(--sun)}
+.build{display:grid;grid-template-columns:1.2fr .8fr;gap:36px;align-items:start}
+.build img{width:100%;border-radius:12px;display:block}
+.cap{font-size:14px;color:var(--mute);margin-top:6px}
+ul.parts{list-style:none;padding:0;margin:0}
+ul.parts li{padding:10px 0;border-bottom:1px solid var(--line)}
+ul.parts b{color:var(--ink)}
+.price{margin-top:18px;font-family:"Baloo 2";font-size:30px;color:var(--teal);font-weight:800}
+.price small{display:block;font-family:Hind;font-size:16px;font-weight:400;color:var(--mute)}
+.dark{background:var(--ink);color:#e7eef0}
+.dark h2{color:#fff}.dark .sub{color:#a9bcc1}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{text-align:left;padding:14px 12px;border-bottom:1px solid #2a3947;vertical-align:top}
+th{color:var(--mint);font-weight:600;font-size:15px}
+td.good{color:var(--mint);font-weight:600}td.weak{color:var(--sun);font-weight:600}
+.note{font-size:15px;color:#a9bcc1;margin-top:16px}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px}
+.card h3{font-size:24px;color:var(--ink);margin-bottom:10px}
+.card ul{margin:0;padding-left:20px}.card li{margin:6px 0}
+.card.done h3{color:var(--teal)}.card.todo h3{color:var(--red)}
+footer{background:var(--deep);color:#cfe0e2;padding:36px 0;font-size:16px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+footer a{color:var(--mint)}
+@media (max-width:820px){.hero .wrap,.build,.status{grid-template-columns:1fr}.kaka{max-width:200px}.bubble{left:auto;right:150px}.flow{grid-template-columns:1fr 1fr}.step{border-right:0}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag">Tech4Bharat 2026 · Statement 4.3</span>
+      <h1>Ramu Kaka</h1>
+      <p class="lead">A small box that warns workshop owners <b>in Hindi</b> before a motor breaks down.</p>
+      <div class="btns">
+        <a class="btn main" href="dashboard/ramu_kaka_dashboard.html">Open the dashboard demo</a>
+        <a class="btn" href="#video">Watch the 4 minute video</a>
+        <a class="btn" href="https://github.com/sarora5be25-netizen/ramu-kaka">See the code</a>
+      </div>
+    </div>
+    <div class="kakabox">
+      <div class="bubble" lang="hi">नमस्ते! मशीन की जाँच करवाएँ?</div>
+      <svg class="kaka" aria-hidden="true" viewBox="0 0 200 222">
+  <path d="M26 222 Q30 166 72 152 L128 152 Q170 166 174 222Z" fill="#0D5C63"/>
+  <rect x="88" y="138" width="24" height="20" rx="6" fill="#B87850"/>
+  <path d="M68 152 Q100 176 132 152 L140 166 Q100 196 60 166Z" fill="#E3A008"/>
+  <path d="M74 160 L84 176 M88 164 L96 182 M104 166 L108 184 M118 164 L112 182" stroke="#B57F00" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="52" cy="98" rx="7" ry="12" fill="#C98B5E"/><ellipse cx="148" cy="98" rx="7" ry="12" fill="#C98B5E"/>
+  <ellipse cx="100" cy="96" rx="48" ry="56" fill="#D69A6B"/>
+  <path d="M52 76 Q54 22 100 20 Q146 22 148 76 Q100 64 52 76Z" fill="#F4F2EA" stroke="#CFCABB" stroke-width="2"/>
+  <path d="M52 76 Q100 64 148 76" fill="none" stroke="#CFCABB" stroke-width="3"/>
+  <g stroke="#F1EFE8" stroke-width="5" stroke-linecap="round"><line x1="66" y1="74" x2="92" y2="70"/><line x1="108" y1="70" x2="134" y2="74"/></g>
+  <circle cx="80" cy="92" r="14" fill="#fff" fill-opacity=".45" stroke="#14252B" stroke-width="3"/>
+  <circle cx="120" cy="92" r="14" fill="#fff" fill-opacity=".45" stroke="#14252B" stroke-width="3"/>
+  <line x1="94" y1="92" x2="106" y2="92" stroke="#14252B" stroke-width="3"/>
+  <circle cx="81" cy="93" r="3.6" fill="#14252B"/><circle cx="121" cy="93" r="3.6" fill="#14252B"/>
+  <circle cx="82.5" cy="91.5" r="1.2" fill="#fff"/><circle cx="122.5" cy="91.5" r="1.2" fill="#fff"/>
+  <ellipse cx="66" cy="110" rx="7" ry="4" fill="#E88A7A" opacity=".55"/><ellipse cx="134" cy="110" rx="7" ry="4" fill="#E88A7A" opacity=".55"/>
+  <ellipse cx="100" cy="108" rx="6" ry="5" fill="#C98B5E"/>
+  <path d="M84 130 Q100 146 116 130" fill="#5A2C1C" stroke="#5A2C1C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M66 114 Q84 102 100 112 Q116 102 134 114 Q116 128 100 120 Q84 128 66 114Z" fill="#F4F2EA" stroke="#CFCABB" stroke-width="1.5"/>
+</svg>
+    </div>
+  </div>
+  <div class="wrap team">Team LogicXLoop, Thapar Institute, Patiala: Sirjan Kaur, Gurman Gill, Avneet Kaur, Manpreet Kaur</div>
+</header>
+
+<section id="video">
+  <div class="wrap">
+    <h2>See it run</h2>
+    <p class="sub">Our bench prototype from start to finish: Kaka learns the healthy motor, we load it by hand, the red light comes on and Kaka speaks in Hindi, then the AI agent plans the repair.</p>
+    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/9kwa1Uq5_Hg" title="Ramu Kaka prototype video" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>How Kaka works</h2>
+    <p class="sub">In a small powerloom shed or workshop, nobody watches the motors. The owner finds out a machine is in trouble only when it stops, and the day's work is gone.</p>
+    <div class="flow">
+      <div class="step"><span class="n">1</span><h3>Sensors on each machine</h3><p>A clip-on current sensor and a vibration sensor, about Rs 650 per machine.</p></div>
+      <div class="step"><span class="n">2</span><h3>Kaka learns normal</h3><p>For each machine it learns how it runs when healthy. No fault data needed.</p></div>
+      <div class="step"><span class="n">3</span><h3>Light and Hindi voice</h3><p>Yellow means watch, red means inspect. It works with no internet.</p></div>
+      <div class="step"><span class="n">4</span><h3>Agent plans the fix</h3><p>Our Lyzr agent writes a short inspection plan in Hindi and finds a quiet time for it.</p></div>
+    </div>
+    <div class="yes"><b>Nothing happens without the owner's yes.</b> Only after a yes does Kaka write the WhatsApp message to the mechanic, and if he does not answer, it tries the next one. It never names the broken part or guesses a failure date. It says what to check.</div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap build">
+    <div>
+      <img src="bench.jpg" alt="Our bench prototype with labelled ESP32, current sensor, vibration sensor, motor driver, motor, LEDs and speaker" loading="lazy">
+      <p class="cap">Our bench build, 5 Dec 2026.</p>
+    </div>
+    <div>
+      <h2>What we built</h2>
+      <ul class="parts">
+        <li><b>ESP32 board</b> reads the sensors and runs the on-board warning</li>
+        <li><b>INA219</b> measures the current the motor draws</li>
+        <li><b>ADXL345</b> measures how much the motor shakes</li>
+        <li><b>L298N and a DC motor</b> stand in for the machine</li>
+        <li><b>Yellow and red LEDs</b> warn without a phone</li>
+        <li><b>DFPlayer and speaker</b> give Kaka his Hindi voice</li>
+      </ul>
+      <div class="price">Rs 5,000 per box<small>One box watches 4 machines. Pay once, no monthly fee. One market sensor costs Rs 20,000 to 35,000.</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap">
+    <h2>Tested on real lab data</h2>
+    <p class="sub">The same detector as the box. It learns only healthy running and never sees a fault before the test.</p>
+    <table>
+      <tr><th>Test</th><th>Result</th></tr>
+      <tr><td>Case Western Reserve University bearing data: fault recordings that reach Inspect</td><td class="good">60 of 60</td></tr>
+      <tr><td>Same data, 24 fault recordings it had never seen, settings frozen</td><td class="good">24 of 24</td></tr>
+      <tr><td>Healthy readings flagged by mistake at a motor load it never learned</td><td class="good">1.7% (was 28.6% before our fix)</td></tr>
+      <tr><td>KAIST motor data (current and vibration): bearing faults</td><td class="good">4 of 4</td></tr>
+      <tr><td>KAIST: misalignment and unbalance</td><td class="weak">still weak, we are working on it</td></tr>
+    </table>
+    <p class="note">These are lab datasets with faults made on purpose. Real wear in a workshop will be harder to catch. The scripts and outputs are in the experiments folder of our repo.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Where we are</h2>
+    <p class="sub">We would rather tell you than have you find it.</p>
+    <div class="status">
+      <div class="card done"><h3>Working now</h3><ul>
+        <li>Bench prototype with sensors, lights and Hindi voice</li>
+        <li>Detector that learns normal, with Normal, Warning and Inspect levels</li>
+        <li>Lyzr agent that writes the Hindi plan and waits for a yes</li>
+        <li>Firmware that compiles for the board, and 16 automated tests</li>
+      </ul></div>
+      <div class="card todo"><h3>Not done yet</h3><ul>
+        <li>The dashboard values in the video and in the demo page are simulated, and labelled so</li>
+        <li>Live mode is built and tested in software, not yet on our board</li>
+        <li>No test on a real loom yet</li>
+        <li>Next: one box on a real machine in a small shed in Punjab</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Ramu Kaka · Team LogicXLoop · Tech4Bharat 2026</span>
+    <span><a href="dashboard/ramu_kaka_dashboard.html">Dashboard demo</a> · <a href="https://youtu.be/9kwa1Uq5_Hg">Video</a> · <a href="https://github.com/sarora5be25-netizen/ramu-kaka">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
